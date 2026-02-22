@@ -1,0 +1,24 @@
+nohup: ignoring input
+[1;36m
+╔════════════════════════════════════════════════════════════╗
+║                    Domain Scanner v1.3.4                   ║
+║                                                            ║
+║  A powerful tool for checking domain name availability     ║
+║                                                            ║
+║  Developer: www.ict.run                                    ║
+║  GitHub:    https://github.com/xuemian168/domain-scanner   ║
+║                                                            ║
+║  License:   AGPL-3.0                                       ║
+║  Copyright © 2025                                          ║
+╚════════════════════════════════════════════════════════════╝
+[0m
+
+Checking estimated 17576 domains with pattern D and length 3 using 20 workers...
+
+
+Results saved to:
+- Available domains: available_domains_D_3_de.txt
+
+Summary:
+- Total domains checked: 17576
+- Available domains: 0
