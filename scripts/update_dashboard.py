@@ -186,7 +186,7 @@ cards_html = []
 for r in rows:
     total_text = f"候选量：{r['total']:,}" if r['total'] else '候选量：按词典/外部集合动态扫描'
     cards_html.append(
-        "<div class='card'><h3><a href='/{detail}'>{title}</a></h3><p class='muted'>日志：{log} ｜ 大小：{size} ｜ {total_text} ｜ {eta}</p><p class='muted'><a href='/{detail}'>点此查看该类型已扫到的成功域名</a> ｜ 当前已发现：{found_count}</p><pre>{last}</pre></div>".format(
+        "<div class='card'><h3><a href='/{detail}'>{title}</a></h3><p class='muted'>日志：{log}<br>大小：{size}<br>{total_text}<br>{eta}</p><p class='muted'><a href='/{detail}'>点此查看该类型已扫到的成功域名</a><br>当前已发现：{found_count}</p><pre>{last}</pre></div>".format(
             detail=escape(r['detail_page']),
             title=escape(r['title']),
             log=escape(r['log']),
@@ -221,16 +221,25 @@ html = """<!doctype html>
   <style>
     body { font-family: -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif; margin: 24px; background:#0b1020; color:#e5e7eb; }
     h1,h2 { margin: 0 0 12px; }
-    .muted { color:#9ca3af; }
-    .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(320px,1fr)); gap:16px; }
-    .card { background:#121a2b; border:1px solid #243047; border-radius:14px; padding:16px; box-shadow: 0 8px 20px rgba(0,0,0,.22); }
-    table { width:100%; border-collapse:collapse; }
-    th,td { text-align:left; padding:10px 8px; border-bottom:1px solid #243047; vertical-align:top; }
+    * { box-sizing:border-box; }
+    .muted { color:#9ca3af; overflow-wrap:anywhere; word-break:break-word; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+    .card { background:#121a2b; border:1px solid #243047; border-radius:14px; padding:16px; box-shadow: 0 8px 20px rgba(0,0,0,.22); min-width:0; overflow:hidden; }
+    .card h3, .card h3 a { overflow-wrap:anywhere; word-break:break-word; }
+    table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    th,td { text-align:left; padding:10px 8px; border-bottom:1px solid #243047; vertical-align:top; overflow-wrap:anywhere; word-break:break-word; }
     th { color:#93c5fd; font-weight:600; }
-    pre { background:#0f172a; color:#d1fae5; border-radius:10px; padding:10px; display:block; overflow:auto; white-space:pre-wrap; word-break:break-word; }
-    a { color:#93c5fd; text-decoration:none; }
+    pre { background:#0f172a; color:#d1fae5; border-radius:10px; padding:10px; display:block; overflow:auto; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere; max-width:100%; }
+    a { color:#93c5fd; text-decoration:none; overflow-wrap:anywhere; word-break:break-word; }
     .pill { display:inline-block; padding:4px 10px; border-radius:999px; background:#1d4ed8; color:white; font-size:12px; }
-    .links a { margin-right: 16px; }
+    .links a { margin-right: 16px; display:inline-block; }
+    @media (max-width: 640px) {
+      body { margin: 14px; }
+      .grid { grid-template-columns: 1fr; gap: 12px; }
+      .card { padding: 12px; border-radius: 12px; }
+      th,td { padding: 8px 6px; font-size: 14px; }
+      pre { padding: 8px; font-size: 13px; }
+    }
   </style>
 </head>
 <body>
