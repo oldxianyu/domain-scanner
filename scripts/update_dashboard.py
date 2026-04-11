@@ -119,6 +119,7 @@ scan_defs = [
     ('4位纯字母 .com', 'alpha4', LOGS / 'alpha4.log', 26**4, 60.0),
     ('6-9位英文单词 .com', 'words69', LOGS / 'words_6_9.log', None, None),
     ('8字母以内连写短句/短语（含简写/数字谐写/情绪表达/口号感）.com', 'shortphrase8', LOGS / 'shortphrase_8.log', count_lines(BASE / 'dicts' / 'shortphrase_8.txt'), 60.0),
+    ('两个英文词组成的有意义短句（总长≤8字母）.com', 'twoword8', LOGS / 'twoword_8.log', count_lines(BASE / 'dicts' / 'twoword_8.txt'), 60.0),
     ('前面加1字母或后面加1字母 + 4位英文词（如 rfish / fishr）.com', 'affix45', LOGS / 'affix_4word_5.log', 162431, 60.0),
     ('前面加1字母或后面加1字母 + 5位英文词（如 rstart / startr）.com', 'affix57', LOGS / 'affix_5word_7.log', 866840, 60.0),
     ('全量5位纯字母 .com', 'alpha5', LOGS / 'alpha5.log', 26**5, 60.0),
