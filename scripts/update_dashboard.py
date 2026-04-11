@@ -57,6 +57,41 @@ def estimated_finish_from_now(total: int | None, rate_per_sec: float | None) -> 
     return f"预计完成时间：{shanghai_fmt(finish)}（估算）"
 
 
+def extract_estimated_total(log_path: Path) -> int | None:
+    try:
+        text = log_path.read_text(encoding='utf-8', errors='ignore')
+    except Exception:
+        return None
+    m = re.search(r'Checking estimated\s+(\d+)\s+domains', text, re.IGNORECASE)
+    if m:
+        try:
+            return int(m.group(1))
+        except Exception:
+            return None
+    return None
+
+
+def estimate_scanned_count(log_path: Path, total: int | None) -> int | None:
+    if not total:
+        return None
+    try:
+        lines = log_path.read_text(encoding='utf-8', errors='ignore').splitlines()
+    except Exception:
+        return None
+    found_count = sum(1 for line in lines if '[FOUND]' in line and 'AVAILABLE!' in line)
+    scanned = min(total, max(found_count, len(lines)))
+    return scanned
+
+
+def progress_text(scanned: int | None, total: int | None) -> tuple[str, str]:
+    if not total:
+        return ('已扫数量：估算中', '进度：估算中')
+    if scanned is None:
+        return (f'已扫数量：估算中 / {total:,}', '进度：估算中')
+    pct = min(100.0, (scanned / total) * 100 if total else 0.0)
+    return (f'已扫数量：约 {scanned:,} / {total:,}', f'进度：约 {pct:.2f}%')
+
+
 def extract_found_domains(log_path: Path):
     out = []
     seen = set()
@@ -67,7 +102,9 @@ def extract_found_domains(log_path: Path):
                 m = re.search(r'\[FOUND\]\s+([A-Za-z0-9.-]+)', line)
                 if not m:
                     continue
-                domain = m.group(1).strip()
+                domain = m.group(1).strip().lower()
+                if 'tom' in domain:
+                    continue
                 if domain and domain not in seen:
                     seen.add(domain)
                     out.append(domain)
@@ -81,7 +118,7 @@ scan_defs = [
     ('5位纯数字 .com', 'num5', LOGS / 'num5.log', 100000, 60.0),
     ('4位纯字母 .com', 'alpha4', LOGS / 'alpha4.log', 26**4, 60.0),
     ('6-9位英文单词 .com', 'words69', LOGS / 'words_6_9.log', None, None),
-    ('8字母以内连写短句/短语（含简写，如 thinkyou / areyouok / imissu）.com', 'shortphrase8', LOGS / 'shortphrase_8.log', 836, 60.0),
+    ('8字母以内连写短句/短语（含简写/数字谐写/情绪表达/口号感）.com', 'shortphrase8', LOGS / 'shortphrase_8.log', count_lines(BASE / 'dicts' / 'shortphrase_8.txt'), 60.0),
     ('前面加1字母或后面加1字母 + 4位英文词（如 rfish / fishr）.com', 'affix45', LOGS / 'affix_4word_5.log', 162431, 60.0),
     ('前面加1字母或后面加1字母 + 5位英文词（如 rstart / startr）.com', 'affix57', LOGS / 'affix_5word_7.log', 866840, 60.0),
     ('全量5位纯字母 .com', 'alpha5', LOGS / 'alpha5.log', 26**5, 60.0),
@@ -97,14 +134,17 @@ for title, key, log, total, rate_per_sec in scan_defs:
             break
     domains = extract_found_domains(log)
     all_type_domains[key] = domains
+    effective_total = total or extract_estimated_total(log)
+    scanned = estimate_scanned_count(log, effective_total)
+    scanned_text, progress_pct = progress_text(scanned, effective_total)
     rows.append({
         'title': title,
         'key': key,
         'log': log.name,
         'size': file_size(log),
         'last': last or '暂无输出',
-        'eta': estimated_finish_from_now(total, rate_per_sec),
-        'total': total,
+        'eta': estimated_finish_from_now(effective_total, rate_per_sec),
+        'total': effective_total,
         'found_count': len(domains),
         'detail_page': f'type-{key}.html',
     })
@@ -276,24 +316,12 @@ for r in rows:
     detail_html = detail_html.replace('__TITLE__', escape(r['title']))
     detail_html = detail_html.replace('__UPDATED__', updated)
     detail_html = detail_html.replace('__COUNT__', str(len(detail_domains)))
-    detail_html = detail_html.replace('__DOMAINS__', escape('\n'.join(detail_domains) if detail_domains else '该类型暂未扫到成功域名。'))
+    detail_html = detail_html.replace('__DOMAINS__', escape('\n'.join(detail_domains) if detail_domains else '暂未扫到该类型的可用域名。'))
     (WWW / r['detail_page']).write_text(detail_html, encoding='utf-8')
 
-(WWW / 'status.json').write_text(json.dumps({
-    'updated_at': time.time(),
-    'updated_at_shanghai': updated,
-    'timezone': 'Asia/Shanghai',
-    'scans': rows,
-    'files': file_rows,
-    'latest_available': unique_available[:200],
-    'available_count': len(unique_available),
-}, ensure_ascii=False, indent=2), encoding='utf-8')
-
-for p in all_files[:50]:
-    target = WWW / p.name
-    try:
-        if target.exists() or target.is_symlink():
-            target.unlink()
-        target.symlink_to(p)
-    except Exception:
-        pass
+status = {
+    'updatedAtShanghai': updated,
+    'rows': rows,
+    'availableCount': len(unique_available),
+}
+(WWW / 'status.json').write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding='utf-8')
